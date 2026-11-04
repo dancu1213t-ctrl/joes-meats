@@ -1,8 +1,10 @@
 (async()=>{
- const response=await fetch('/api/site',{cache:'no-store'}).catch(()=>null);
+ const mode=document.querySelector('meta[name="joes-data-mode"]')?.content||'api';
+ const read=async url=>{const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Content unavailable');return response.json();};
  let data;
- if(response?.ok&&response.headers.get('content-type')?.includes('application/json'))data=await response.json();
- else{try{data=JSON.parse(localStorage.getItem('joes-demo-site-v1'));}catch(e){} if(!data)data=await (await fetch('site-defaults.json')).json();}
+ if(mode==='api')data=await read('/api/site');
+ else{try{data=JSON.parse(localStorage.getItem('joes-demo-site-v1'));}catch{} if(!data||!Array.isArray(data.products)||!Array.isArray(data.stores)||!data.copy)data=await read('site-defaults.json');}
+
  window.SITE_DATA=data;
  const set=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};
  function heading(selector,value){const el=document.querySelector(selector);el.replaceChildren();const lines=value.split('\n');lines.forEach((line,i)=>{const child=document.createElement(i===lines.length-1?'em':'span');child.textContent=line;el.append(child);if(i<lines.length-1)el.append(document.createElement('br'));});}
@@ -23,5 +25,6 @@
   card.style.setProperty('--store-photo','url('+JSON.stringify(s.image)+')');
  });
  const select=document.querySelector('#store');select.replaceChildren();data.stores.forEach(s=>{const option=document.createElement('option');option.value=s.whatsapp;option.textContent=s.name;select.append(option);});
- for(const file of ['app.js','polish.js','sliders.js'])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=file;script.onload=resolve;script.onerror=reject;document.body.append(script);});
-})().catch(()=>{const message=document.createElement('p');message.className='load-error';message.textContent='The catalog could not be loaded. Please refresh the page.';document.querySelector('#products').append(message);});
+ for(const file of ['app.js','polish.js','sliders.js'])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=file+'?v=20261104';script.onload=resolve;script.onerror=reject;document.body.append(script);});
+})().catch(()=>{const message=document.createElement('p');message.className='load-error';message.setAttribute('role','alert');message.textContent='We couldn’t load the shop. Check your connection and try again. ';const retry=document.createElement('button');retry.textContent='Try again';retry.className='button primary';retry.onclick=()=>location.reload();message.append(retry);document.querySelector('main').prepend(message);});
+

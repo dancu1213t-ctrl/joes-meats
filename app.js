@@ -54,7 +54,7 @@ document.addEventListener('change',e=>{const input=e.target.closest('[data-quant
 document.addEventListener('click',e=>{
  const category=e.target.closest('[data-category]');if(category){active=category.dataset.category;page=1;$('#search').value='';render();document.querySelector(`[data-category="${active}"]`).focus();}
  const add=e.target.closest('[data-add]');if(add){const id=add.dataset.add,p=products.find(p=>p.id===id);if(quantity(id)<CartMath.maxQuantity){cart[id]=quantity(id)+1;toast(p.name+' · '+quantity(id)+' in cart');render();document.querySelector(`[data-add="${id}"]`)?.focus({preventScroll:true});}}
- if(e.target.closest('[data-open-list]')){renderList();dialog.showModal();}
+ if(e.target.closest('[data-open-list]')){renderList();if(!dialog.open)dialog.showModal();}
  if(e.target.closest('.close'))dialog.close();
  const step=e.target.closest('[data-quantity]');if(step){const id=step.dataset.quantity,delta=Number(step.dataset.delta);changeQuantity(id,quantity(id)+delta);const next=document.querySelector(`[data-quantity="${id}"][data-delta="${delta}"]`);if(next&&!next.disabled)next.focus({preventScroll:true});else document.querySelector(`[data-quantity-input="${id}"]`)?.focus({preventScroll:true});}
  const remove=e.target.closest('[data-remove]');if(remove){delete cart[remove.dataset.remove];render();renderList();const next=$('#list-items .remove');if(next)next.focus({preventScroll:true});else $('#browse-cuts').focus();}
@@ -65,6 +65,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoun
 $('#search').addEventListener('input',()=>{page=1;render();});$('#sort').addEventListener('change',()=>{page=1;render();});$('#notes').addEventListener('input',updateEnquiry);$('#store').addEventListener('change',updateEnquiry);
 $('.menu-button').addEventListener('click',()=>{const open=$('#navigation').classList.toggle('open');$('.menu-button').setAttribute('aria-expanded',open);$('.menu-button').textContent=open?'×':'☰';});
 $('#navigation').addEventListener('click',e=>{if(e.target.closest('a')){$('#navigation').classList.remove('open');$('.menu-button').setAttribute('aria-expanded','false');$('.menu-button').textContent='☰';}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#navigation').classList.remove('open');$('.menu-button').setAttribute('aria-expanded','false');$('.menu-button').textContent='☰';}});
 $('#year').textContent=new Date().getFullYear();render();
 
 const views={home:'.hero',cuts:'#cuts',story:'#story',locations:'#locations'};
@@ -96,3 +97,4 @@ $('#send-enquiry').addEventListener('click',()=>{
   toast('Cart cleared. Review and send your order in WhatsApp.');
  },0);
 });
+

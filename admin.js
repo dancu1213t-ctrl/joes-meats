@@ -32,18 +32,20 @@ async function demoApi(path,body){
  }
  throw new Error('This action is not available in the browser demo.');
 }
+function enableDemo(){
+  browserDemo=true;
+  $('#password').minLength=1;
+  $('#auth-help').textContent='Preview products and content on this device.';
+  $('.nav-note').textContent='Demo only: saved edits affect this browser. Reload the website to preview. Clearing browser data removes edits. Export a backup to keep a copy.';
+  const banner=document.createElement('p');banner.textContent='Browser demo — this password is not secure access control. Changes stay in this browser only.';banner.className='demo-banner';document.querySelector('main').prepend(banner);
+}
 async function api(path,body){
+ if(document.querySelector('meta[name="joes-data-mode"]')?.content==='demo'&&!browserDemo)enableDemo();
  if(browserDemo)return demoApi(path,body);
  const options=body?{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'JoesAdmin'},body:JSON.stringify(body)}:{cache:'no-store'};
  const r=await fetch(path,options);
- if(path==='/api/admin/status'&&(!r.ok||!r.headers.get('content-type')?.includes('application/json'))){
-  browserDemo=true;
-  $('#password').minLength=1;
-  $('#auth-help').textContent='Joes Meats LTD.';
-  $('.nav-note').textContent='Demo only: saved edits affect this browser. Reload the website to preview. Clearing browser data removes edits. Export a backup to keep a copy.';
-  const banner=document.createElement('p');banner.textContent='Browser demo — this password is not secure access control. Changes stay in this browser only.';banner.style.cssText='padding:12px 18px;background:#fff4dc;color:#654816;border-radius:10px';document.querySelector('main').prepend(banner);
-  return demoApi(path,body);
- }
+ if(path==='/api/admin/status'&&(!r.ok||!r.headers.get('content-type')?.includes('application/json')))throw new Error('The admin service is unavailable. Please try again later.');
+
  const v=await r.json();if(!r.ok)throw new Error(v.error||'Request failed.');return v;
 }
 function field(label,path,type='text',extra=''){const value=get(path);return `<div class="field ${extra}"><label>${esc(label)}${type==='textarea'?`<textarea data-field="${path}">${esc(value)}</textarea>`:`<input type="${type}" data-field="${path}" value="${esc(value)}" ${type==='number'?'min="0.01" max="10000" step="0.01"':''}>`}</label></div>`;}
@@ -56,7 +58,7 @@ function render(){
   const items=data.products.map((p,i)=>({...p,index:i})).filter(p=>(productCategory==='All'||p.category===productCategory)&&p.name.toLowerCase().includes(search.toLowerCase()));
   $('#editor').innerHTML=heading('Your product counter.','Edit existing prices or add a new cut. All prices are in BZD.','<button class="primary-button" id="add-product">+ Add product</button>')+`<div class="product-toolbar"><input id="product-search" aria-label="Search products" placeholder="Search your products…" value="${esc(search)}"><select id="product-category" aria-label="Filter category">${['All',...data.categories.map(c=>c.name)].map(c=>`<option ${c===productCategory?'selected':''}>${esc(c)}</option>`).join('')}</select></div><table class="product-table"><thead><tr><th>Product</th><th>Category</th><th>Price · BZD</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><input aria-label="${esc(p.name)} name" data-field="products.${p.index}.name" value="${esc(p.name)}" maxlength="100"></td><td><select aria-label="${esc(p.name)} category" data-field="products.${p.index}.category">${data.categories.map(c=>`<option ${p.category===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></td><td><input aria-label="${esc(p.name)} price" type="number" min="0.01" max="10000" step="0.01" data-field="products.${p.index}.price" value="${p.price}"></td><td><button class="delete-button" data-delete-product="${p.index}" aria-label="Remove ${esc(p.name)}">×</button></td></tr>`).join('')}</tbody></table>${items.length?'':'<div class="empty-state">No products match. Try another category or add a product.</div>'}`;
  }else if(tab==='home'){
-  $('#editor').innerHTML=heading('The first impression.','Upload photographs, write image descriptions, and arrange your homepage slideshow.', '<button class="primary-button" data-add-slide="homeSlides">+ Add slide</button>')+`<div class="image-grid">${data.homeSlides.map((s,i)=>imageCard('homeSlides.'+i,i)).join('')}</div><p class="hint">JPG, PNG or WebP · up to 6 MB per image · 1–12 slides. Landscape photos work best.</p>`;
+  $('#editor').innerHTML=heading('The first impression.','Upload photographs, write image descriptions, and arrange your homepage slideshow.', '<button class="primary-button" data-add-slide="homeSlides">+ Add slide</button>')+`<div class="image-grid">${data.homeSlides.map((s,i)=>imageCard('homeSlides.'+i,i)).join('')}</div><p class="hint">JPG, PNG or WebP · ${browserDemo?'up to 1 MB':'up to 6 MB'} per image · 1–12 slides. Landscape photos work best.</p>`;
  }else if(tab==='categories'){
   const path='categories.'+categoryIndex+'.slides';
   $('#editor').innerHTML=heading('A little inspiration.','Manage the image slider beside each product category.',`<button class="primary-button" data-add-slide="${path}">+ Add slide</button>`)+`<select id="image-category" class="category-select" aria-label="Image category">${data.categories.map((c,i)=>`<option value="${i}" ${i===categoryIndex?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`+field('Side image heading','categories.'+categoryIndex+'.title','textarea')+`<div class="image-grid">${get(path).map((s,i)=>imageCard(path+'.'+i,i)).join('')}</div><p class="hint">Images are serving inspiration. Product prices are edited under Products.</p>`;
@@ -66,14 +68,14 @@ function render(){
   $('#editor').innerHTML=heading('Keep customers connected.','Store details also update the WhatsApp destination and pickup link in order messages.')+`<div class="form-grid">${field('Monday–Saturday hours','copy.weekdays')}${field('Sunday hours','copy.sunday')}${field('Facebook URL','copy.facebook','url')}${field('Instagram URL','copy.instagram','url')}${field('Privacy policy URL','copy.privacy','url','full-width')}</div>`+data.stores.map((s,i)=>`<div class="store-form"><h3>${esc(s.name)}</h3><div class="form-grid">${field('Store name',`stores.${i}.name`)}${field('Phone — country code + digits',`stores.${i}.phone`)}${field('WhatsApp — country code + digits',`stores.${i}.whatsapp`)}${field('Email',`stores.${i}.email`,'email')}${field('Address',`stores.${i}.address`,'textarea','full-width')}${field('Directions / pickup link',`stores.${i}.directions`,'url','full-width')}</div><div class="single-image"><h3>Store card background</h3>${imageCard('stores.'+i+'.image')}</div></div>`).join('');
  }
 }
-async function start(){try{const status=await api('/api/admin/status');configured=status.configured;if(status.authenticated){await load();return;}$('#auth-title').textContent=configured?'Welcome back.':'Set up your admin.';$('#auth-help').textContent=configured?(browserDemo?'Browser-only demo. Changes stay in this browser and are not published.':'Sign in to manage products, images and store details.'):'Choose your own password (at least 12 characters). This local admin account controls your website.';$('#auth-submit').textContent=configured?'Sign in':'Create admin';$('#password').autocomplete=configured?'current-password':'new-password';}catch(e){$('#auth-message').textContent='Start the website with python server.py to use the admin area. '+e.message;}}
+async function start(){try{const status=await api('/api/admin/status');configured=status.configured;if(status.authenticated){await load();return;}$('#auth-title').textContent=configured?'Welcome back.':'Set up your admin.';$('#auth-help').textContent=configured?(browserDemo?'Browser-only demo. Changes stay in this browser and are not published.':'Sign in to manage products, images and store details.'):'Choose your own password (at least 12 characters). This local admin account controls your website.';$('#auth-submit').textContent=configured?'Sign in':'Create admin';$('#password').autocomplete=configured?'current-password':'new-password';}catch(e){$('#auth-message').textContent=e.message||'Sign-in is unavailable. Please reload and try again.';}}
 async function load(){data=await api('/api/site');dirty=false;$('#auth-panel').hidden=true;$('#dashboard').hidden=false;$('#save').disabled=true;render();}
 $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();$('#auth-submit').disabled=true;try{await api('/api/admin/'+(configured?'login':'setup'),{password:$('#password').value});$('#password').value='';await load();}catch(e){$('#auth-message').textContent=e.message;}finally{$('#auth-submit').disabled=false;}});
 document.addEventListener('input',e=>{const field=e.target.dataset.field;if(field)put(field,e.target.type==='number'?Number(e.target.value):e.target.value);if(e.target.id==='product-search'){const position=e.target.selectionStart;search=e.target.value;render();$('#product-search').focus();$('#product-search').setSelectionRange(position,position);}});
 document.addEventListener('change',async e=>{
  if(e.target.dataset.field){put(e.target.dataset.field,e.target.type==='number'?Number(e.target.value):e.target.value);if(e.target.closest('.image-card'))e.target.closest('.image-card').querySelector('img').src=get(e.target.dataset.field.replace(/\.alt$/,'.src'));}
  if(e.target.id==='product-category'){productCategory=e.target.value;render();}if(e.target.id==='image-category'){categoryIndex=Number(e.target.value);render();}
- if(e.target.dataset.upload){const file=e.target.files[0];if(!file)return;if(file.size>6*1024*1024){notice('Please use an image under 6 MB.');return;}const input=e.target;input.disabled=true;try{const bytes=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});const result=await api('/api/admin/upload',{data:bytes});put(input.dataset.upload,result.src);render();notice('Image uploaded. Save changes to use it on the website.');}catch(e){notice(e.message);}finally{input.disabled=false;}}
+ if(e.target.dataset.upload){const file=e.target.files[0];if(!file)return;if(file.size>(browserDemo?1:6)*1024*1024){notice('Please use an image under '+(browserDemo?1:6)+' MB.');return;}const input=e.target;input.disabled=true;try{const bytes=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});const result=await api('/api/admin/upload',{data:bytes});put(input.dataset.upload,result.src);render();notice('Image uploaded. Save changes to use it on the website.');}catch(e){notice(e.message);}finally{input.disabled=false;}}
 });
 document.addEventListener('click',e=>{
  const section=e.target.closest('[data-tab]');if(section){tab=section.dataset.tab;render();}
@@ -89,4 +91,6 @@ $('#save').onclick=async()=>{const invalid=$$('#editor input, #editor textarea')
 $('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='joes-meats-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('#logout').onclick=async()=>{if(dirty&&!confirm('Leave without saving your draft?'))return;try{await api('/api/admin/logout',{});dirty=false;location.reload();}catch(e){notice(e.message);}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+$('#show-password')?.addEventListener('click',()=>{const show=$('#password').type==='password';$('#password').type=show?'text':'password';$('#show-password').textContent=show?'Hide password':'Show password';$('#show-password').setAttribute('aria-pressed',String(show));});
 start();
+
