@@ -572,3 +572,11 @@ header{position:relative;z-index:8}
 
 .checkout-offer{padding:9px 10px;border-radius:10px;border:1px solid #e6e6e6;background:#fafafa}.checkout-offer select{background:white}.animated-title{overflow-wrap:anywhere}.admin-shell .form-grid,.rewards-section .perk-grid>*{min-width:0}
 .hosted-demo-notice{text-align:center;font-size:11px;padding:5px 10px;color:#555;background:#fafafa;border-bottom:1px solid #eee}
+/* Keep the desktop offer carousel compact, including in short windows. */
+@media (min-width: 840px) {
+ .hero.offer-art {
+  width: min(600px, calc(100% - 36px), 82vh);
+  width: min(600px, calc(100% - 36px), 82svh);
+  border-radius: 26px;
+ }
+}

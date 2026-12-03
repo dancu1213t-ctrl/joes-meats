@@ -1,4 +1,4 @@
-const cacheName='joes-demo-v29';
+const cacheName='joes-demo-v30';
 const shell=['./','./index.html','./style.css','./app.js','./manifest.webmanifest',...['logo','hero','ribeye','strip','filet','pork','chicken'].map(name=>'./assets/'+name+'.jpg'),'./assets/icon-192.png','./assets/icon-512.png','./assets/qr.js','./assets/logo.png','./assets/rewards-banner.png','./assets/grill-banner.png','./assets/club-banner.png','./assets/ribeye-banner.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('joes-demo-')&&key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
