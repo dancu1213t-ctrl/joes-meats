@@ -1,8 +1,5 @@
-private/
-__pycache__/
-*.pyc
-.venv/
 .env
-.env.*
-admin-access.txt
-.DS_Store
+node_modules/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

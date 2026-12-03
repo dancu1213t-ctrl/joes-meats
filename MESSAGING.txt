@@ -1,0 +1,49 @@
+JOE'S MEATS — LIVE MESSAGING SETUP
+
+The standalone HTML remains a local demo. To run live delivery, use Node 24
+or newer and install the dependencies in this folder with npm install.
+Copy .env.example to .env, configure it on the server, and run npm start.
+Proxy the app through its public HTTPS domain and use durable storage for the
+messaging SQLite database. Run one application worker for this database.
+The SQLite file and .env are outside the web server's public file allowlist.
+
+WELCOME EMAIL
+Verify the sender domain with Resend, then set RESEND_API_KEY and
+WELCOME_FROM. New signups automatically queue the branded HTML email, with
+the Joe's Meats logo, branch, one-time checkout offer details, and Rewards link.
+The welcome email is independent of marketing opt-in.
+
+OFFER SMS
+Configure a Twilio Messaging Service with a sender enabled for the target
+destinations. Configure Twilio's opt-out handling for that sender. Set the
+Account SID, Auth Token, and Messaging Service SID in .env. Members must
+opt in to SMS at signup or in their profile. Belize seven-digit numbers
+are normalized to +501. International numbers must include a country code.
+
+OFFER PUSH
+Generate VAPID keys once with npx web-push generate-vapid-keys. Set the
+two keys and a real mailto contact in VAPID_SUBJECT, and keep the private key
+server-side. Members opt into offers through the bell on their own device.
+On iPhone or iPad, users install the web app to their Home Screen first.
+An active subscription can be notified while the app is closed or screen
+is locked, subject to the device settings and connectivity.
+
+STAFF SENDS
+Set MESSAGING_ADMIN_TOKEN to a random staff-only token of at least 32
+characters. In Admin > Campaigns, choose the Live Offers form to queue SMS
+and push for one or both branches. Check Delivery Status for queued, accepted,
+failed, skipped, or uncertain jobs. Accepted means a provider accepted the
+request. It is not a carrier delivery receipt or proof of device display.
+The demo form is still simulation only.
+
+The server stores messaging recipients, consent, subscriptions, and delivery
+jobs. The existing demo storefront's orders, points, and reward codes are
+still browser-local. Timed loyalty follow-ups still appear in the demo inbox.
+For public deployment, put the shop's existing production account and staff
+authentication in front of these flows and apply edge abuse controls.
+
+STORE QR CODES
+Both stores use the same Joe's Meats app. Admin > QR & Install uses the
+app's own HTTPS origin to make the codes automatically. The Node server
+redirects /join/belize-city and /join/san-pedro to the matching signup page.
+Opening the local demo shows branch previews. Print from the live deployment.

@@ -1,23 +1,19 @@
-# Joe’s Meats — website and demo admin
+# Joe’s Meats
 
-The current site runs on GitHub Pages at https://demodev.swiftshopow.com. Keep the existing CNAME file and Pages configuration.
+Responsive loyalty and ordering demo for the Belize City and San Pedro stores.
 
-## Current mode
+## GitHub Pages
 
-The storefront and admin explicitly use browser demo mode. Open `/admin.html` and use the existing demo password `joesmeat2026`. This password is public client-side code, not secure access control. Admin changes are saved only in that browser; they are not published to other visitors. Export a JSON backup before clearing browser data.
+This repository publishes the browser demo from its root. The CNAME keeps
+demodev.swiftshopow.com as the custom domain. Customers can install the PWA
+from a compatible mobile browser served over HTTPS.
 
-The storefront includes product search, category sliders, BZD cart totals and store-specific WhatsApp order requests. The cart resets after the WhatsApp handoff; the website cannot confirm message delivery.
+The Pages deployment keeps accounts, rewards, and orders in the current
+browser. Use sample information. GitHub Pages serves static files and does
+not run the optional Node messaging server.
 
-## Preview locally
+## Hosted messaging
 
-Run `python -m http.server 8765` from this folder, then open http://127.0.0.1:8765. No backend is required for the current demo.
-
-## Future database and secure admin
-
-See [DATABASE-HANDOFF.md](DATABASE-HANDOFF.md) for the content contract, endpoints and integration checklist. Database integration and production authentication are pending. Do not switch to API mode until the real service is configured and tested.
-
-The Python server and Render files are retained as optional implementation references. They are not running on GitHub Pages. The included Render blueprint selects paid resources; it is not needed for this static demo. Never put real passwords, database credentials or API secrets in the public repository.
-
-## Deploy updates
-
-Commit the website files and assets to the existing main branch. GitHub Pages publishes the site. Preserve CNAME until a replacement domain is supplied. Before accepting customer orders, confirm product prices, units, availability and both store numbers.
+Run the optional backend on a Node host with HTTPS and durable SQLite
+storage. See MESSAGING.txt and .env.example. Provider credentials belong
+in the hosting environment.
